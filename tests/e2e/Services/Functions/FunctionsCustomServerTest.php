@@ -691,6 +691,23 @@ class FunctionsCustomServerTest extends Scope
         $this->assertEquals(true, $dateValidator->isValid($response['body']['$updatedAt']));
         $this->assertEquals($data['deploymentId'], $response['body']['deploymentId']);
 
+        $otherFunctionId = $this->setupFunction([
+            'functionId' => ID::unique(),
+            'runtime' => 'node-22',
+            'name' => 'Update deployment mismatch',
+            'entrypoint' => 'index.js',
+        ]);
+
+        $response = $this->client->call(Client::METHOD_PATCH, '/functions/' . $otherFunctionId . '/deployments/' . $data['deploymentId'], array_merge([
+            'content-type' => 'application/json',
+            'x-appwrite-project' => $this->getProject()['$id'],
+        ], $this->getHeaders()), []);
+
+        $this->assertEquals(404, $response['headers']['status-code']);
+        $this->assertEquals('Deployment not found', $response['body']['message']);
+
+        $this->cleanupFunction($otherFunctionId);
+
         return $data;
     }
 
